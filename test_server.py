@@ -49,5 +49,51 @@ class PreviewBoundary(unittest.TestCase):
                 server.PUBLIC = previous
 
 
+
+class DocumentWriterRouting(unittest.TestCase):
+    def test_only_the_package_writer_receives_the_validated_host_and_bound_path(self):
+        from http.server import BaseHTTPRequestHandler
+        from contextlib import ExitStack
+        captured = []
+
+        class Writer(BaseHTTPRequestHandler):
+            def do_PUT(self):
+                body = self.rfile.read(int(self.headers['Content-Length']))
+                captured.append((self.path, self.headers['Host'], self.headers['Origin'],
+                                 self.headers['If-Match'], body))
+                self.send_response(200)
+                self.send_header('ETag', 'new-version')
+                self.end_headers()
+                self.wfile.write(body)
+
+        with ExitStack() as lifecycle:
+            def listen(handler):
+                server = ThreadingHTTPServer(('127.0.0.1', 0), handler)
+                thread = threading.Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                lifecycle.callback(thread.join)
+                lifecycle.callback(server.server_close)
+                lifecycle.callback(server.shutdown)
+                return server
+
+            writer = listen(Writer)
+            preview = listen(server.Preview)
+            preview.document_port = writer.server_port
+            host = 'v.local:4878'
+            origin = 'http://' + host
+            route = '/studio-api/documents/panel/current/psd'
+            for mode in ('legacy', 'package'):
+                preview.document_writer = mode
+                conn = http.client.HTTPConnection('127.0.0.1', preview.server_port)
+                conn.request('PUT', route, b'psd', {'Host':host, 'Origin':origin, 'If-Match':'version'})
+                response = conn.getresponse()
+                self.assertEqual((response.status, response.getheader('ETag'), response.read()), (200, 'new-version', b'psd'))
+                conn.close()
+            self.assertEqual(captured, [
+                (route.removeprefix('/studio-api'), f'127.0.0.1:{writer.server_port}', origin, 'version', b'psd'),
+                (route, host, origin, 'version', b'psd'),
+            ])
+
+
 if __name__ == "__main__":
     unittest.main()

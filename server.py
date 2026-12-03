@@ -40,7 +40,15 @@ class Preview(SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=4876)
+    parser.add_argument("--document-writer", choices=("legacy", "package"), default="legacy",
+                        help="Loopback studio that owns bound PhotoCraft documents")
+    parser.add_argument("--document-port", type=int,
+                        help="Override the selected writer's loopback port (legacy 4881, package 4890)")
     args = parser.parse_args()
+    if args.document_port is not None and not 1 <= args.document_port <= 65535:
+        parser.error("--document-port must be between 1 and 65535")
     server = ThreadingHTTPServer(("0.0.0.0", args.port), partial(Preview, directory=str(PUBLIC)))
+    server.document_writer = args.document_writer
+    server.document_port = args.document_port
     print(f"PhotoCraft review: http://localhost:{args.port} — serving {PUBLIC}", flush=True)
     server.serve_forever()
