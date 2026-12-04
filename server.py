@@ -32,12 +32,12 @@ class Preview(SimpleHTTPRequestHandler):
         bookmark = self.path.partition('?')[0].rstrip('/')
         if bookmark == '/studio/nisse' or bookmark.startswith('/studio/nisse/'):
             page = bookmark.rsplit('/', 1)[-1]
-            views = {'index.html': '', 'voices.html': 'voices.html', 'scenes.html': 'scenes.html',
-                     'pages.html': 'pages.html', 'read.html': 'read.html', 'story.html': 'story.html'}
+            views = {'index.html', 'voices.html', 'scenes.html', 'pages.html', 'read.html', 'story.html'}
+            destination = 'index.html' if bookmark == '/studio/nisse' else page if page in views else ''
             local = self.headers.get('Host', '').partition(':')[0] in ('localhost', '127.0.0.1')
             origin = 'http://127.0.0.1:4890' if local else 'https://v.local:4891'
             self.send_response(301)
-            self.send_header('Location', origin + '/' + views.get(page, ''))
+            self.send_header('Location', origin + '/' + destination)
             self.end_headers()
             return
         # No hidden files or symlink escapes if additional artifacts are staged later.
