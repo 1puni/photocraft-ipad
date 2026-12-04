@@ -30,12 +30,9 @@ def proxy(handler):
         for name in ('Content-Type','If-Match'):
             if name in handler.headers:
                 headers[name] = handler.headers[name]
-        package = getattr(handler.server, 'document_writer', 'legacy') == 'package'
-        port = getattr(handler.server, 'document_port', None) or (4890 if package else 4881)
-        route = handler.path if package else handler.path.removeprefix('/studio-api')
-        if package:
-            # The package's same-origin check compares the already validated external Host and Origin.
-            headers['Host'] = handler.headers['Host']
+        port = getattr(handler.server, 'document_port', 4890)
+        route = handler.path
+        headers['Host'] = handler.headers['Host']
         conn = http.client.HTTPConnection('127.0.0.1',port,timeout=60)
         try:
             conn.request(handler.command,route,body,headers)

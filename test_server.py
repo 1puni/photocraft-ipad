@@ -82,15 +82,12 @@ class DocumentWriterRouting(unittest.TestCase):
             host = 'v.local:4878'
             origin = 'http://' + host
             route = '/studio-api/documents/panel/current/psd'
-            for mode in ('legacy', 'package'):
-                preview.document_writer = mode
-                conn = http.client.HTTPConnection('127.0.0.1', preview.server_port)
-                conn.request('PUT', route, b'psd', {'Host':host, 'Origin':origin, 'If-Match':'version'})
-                response = conn.getresponse()
-                self.assertEqual((response.status, response.getheader('ETag'), response.read()), (200, 'new-version', b'psd'))
-                conn.close()
+            conn = http.client.HTTPConnection('127.0.0.1', preview.server_port)
+            conn.request('PUT', route, b'psd', {'Host':host, 'Origin':origin, 'If-Match':'version'})
+            response = conn.getresponse()
+            self.assertEqual((response.status, response.getheader('ETag'), response.read()), (200, 'new-version', b'psd'))
+            conn.close()
             self.assertEqual(captured, [
-                (route.removeprefix('/studio-api'), f'127.0.0.1:{writer.server_port}', origin, 'version', b'psd'),
                 (route, host, origin, 'version', b'psd'),
             ])
 
