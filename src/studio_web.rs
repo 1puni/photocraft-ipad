@@ -101,11 +101,15 @@ impl Studio {
                     return;
                 }
             };
-            self.name = format!(
-                "studio-{}-{}.psd",
-                config["panel"].as_str().unwrap_or(""),
-                config["composition"].as_str().unwrap_or("")
-            );
+            let panel = config["panel"].as_str().unwrap_or("");
+            self.name = if let (Some(layer), Some(variant)) =
+                (config["layer"].as_str(), config["variant"].as_str())
+            {
+                format!("studio-{panel}-{layer}-{variant}.psd")
+            } else {
+                let composition = config["composition"].as_str().unwrap_or("");
+                format!("studio-{panel}-{composition}.psd")
+            };
             if let Some(id) = config["documentId"].as_u64()
                 && let Some(index) = app
                     .session
