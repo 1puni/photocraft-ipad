@@ -32,6 +32,7 @@ export async function studio_save(bytes){
  const result=await response.json();if(!result.saved||!result.version)throw Error('Studio did not confirm the save');
  binding.version=result.version;persist();
  if(binding.layer)return result.unchanged?'Layer is unchanged':'Saved as a new Studio layer variant';
+ if(result.working)return 'Saved to studio working copy';
  return result.refreshError?'Saved to studio; preview refresh pending':'Saved to studio';
 }
 export function studio_status(text,error){
